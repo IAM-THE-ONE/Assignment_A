@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement Scheduler</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; color: #333; }
+        .header { background: #1a73e8; color: white; padding: 16px 24px; font-size: 20px; }
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 16px; }
+        .card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .card h2 { margin-bottom: 12px; color: #1a73e8; font-size: 16px; }
+        .row { display: flex; gap: 16px; flex-wrap: wrap; }
+        .col { flex: 1; min-width: 200px; }
+        label { display: block; font-size: 13px; margin-bottom: 4px; color: #666; }
+        input, select { width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+        button { padding: 8px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; margin-right: 8px; margin-top: 8px; }
+        .btn-primary { background: #1a73e8; color: white; }
+        .btn-primary:hover { background: #1557b0; }
+        .btn-danger { background: #ea4335; color: white; }
+        .btn-danger:hover { background: #c5221f; }
+        .btn-success { background: #34a853; color: white; }
+        .btn-success:hover { background: #2d8e47; }
+        .btn-warning { background: #fbbc04; color: #333; }
+        .btn-warning:hover { background: #e0a800; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; font-weight: 600; }
+        tr:hover { background: #f8f9fa; }
+        .stat { text-align: center; padding: 16px; }
+        .stat .num { font-size: 28px; font-weight: bold; color: #1a73e8; }
+        .stat .lbl { font-size: 12px; color: #666; margin-top: 4px; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+        .badge-green { background: #e6f4ea; color: #1e7e34; }
+        .badge-yellow { background: #fef7e0; color: #b06d00; }
+        .badge-red { background: #fce8e6; color: #c5221f; }
+        .log { max-height: 300px; overflow-y: auto; font-size: 13px; }
+        .log-item { padding: 6px 0; border-bottom: 1px solid #f0f0f0; }
+        .hidden { display: none; }
+        .tabs { display: flex; gap: 0; margin-bottom: 16px; }
+        .tab { padding: 10px 20px; background: #e8eaed; border: none; cursor: pointer; font-size: 14px; border-radius: 6px 6px 0 0; margin-right: 2px; }
+        .tab.active { background: white; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="header">Placement Scheduling System</div>
+    <div class="container">
+
+        <div class="card">
+            <h2>Generate Data</h2>
+            <div class="row">
+                <div class="col">
+                    <label>Students</label>
+                    <input type="number" id="numStudents" value="50" min="5" max="500">
+                </div>
+                <div class="col">
+                    <label>Companies</label>
+                    <input type="number" id="numCompanies" value="10" min="2" max="20">
+                </div>
+                <div class="col">
+                    <label>Rooms</label>
+                    <input type="number" id="numRooms" value="5" min="2" max="20">
+                </div>
+                <div class="col" style="display:flex; align-items:flex-end;">
+                    <button class="btn-primary" onclick="generateData()">Generate</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Schedule</h2>
+            <button class="btn-success" onclick="runSchedule()">Run Scheduler</button>
+            <div id="scheduleStats" class="row" style="margin-top:16px;"></div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('interviews', this)">Interviews</button>
+            <button class="tab" onclick="showTab('replan', this)">Replan</button>
+            <button class="tab" onclick="showTab('log', this)">Unscheduled</button>
+        </div>
+
+        <div id="tab-interviews" class="card">
+            <h2>Interview Schedule</h2>
+            <div style="overflow-x:auto;">
+                <table id="interviewTable">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Student</th>
+                            <th>Company</th>
+                            <th>Room</th>
+                            <th>Panel</th>
+                            <th>Day</th>
+                            <th>Slot</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="tab-replan" class="card hidden">
+            <h2>Replan</h2>
+            <div class="row">
+                <div class="col">
+                    <label>Replan Type</label>
+                    <select id="replanType" onchange="updateEntityDropdown()">
+                        <option value="delay">Company Delay</option>
+                        <option value="panel_dropout">Panel Dropout</option>
+                        <option value="student_withdraw">Student Withdraw</option>
+                        <option value="room_unavailable">Room Unavailable</option>
+                    </select>
+                </div>
+                <div class="col">
+                    <label>Replan Target Entity</label>
+                    <select id="replanEntityId"></select>
+                </div>
+                <div class="col" style="display:flex; align-items:flex-end;">
+                    <button class="btn-warning" onclick="runReplan()">Replan</button>
+                </div>
+            </div>
+            <div id="replanResult" style="margin-top:16px;"></div>
+        </div>
+
+        <div id="tab-log" class="card hidden">
+            <h2>Unscheduled Interviews</h2>
+            <div id="unscheduledLog" class="log"></div>
+        </div>
+    </div>
+
+    <script>
+        const API = '';
+
+        let entityCache = { companies: [], students: [], rooms: [] };
+
+        async function loadEntities() {
+            try {
+                const res = await fetch(API + '/api/entities');
+                entityCache = await res.json();
+                updateEntityDropdown();
+            } catch(e) {}
+        }
+
+        function updateEntityDropdown() {
+            const type = document.getElementById('replanType').value;
+            const select = document.getElementById('replanEntityId');
+            if (!select) return;
+            select.innerHTML = '';
+
+            if (type === 'delay' || type === 'panel_dropout') {
+                if (!entityCache.companies || entityCache.companies.length === 0) {
+                    select.innerHTML = '<option value="">No companies found (Click Generate Data first)</option>';
+                    return;
+                }
+                entityCache.companies.forEach(c => {
+                    select.innerHTML += `<option value="${c.id}">${c.name} (ID: ${c.id}, Panels: ${c.panels})</option>`;
+                });
+            } else if (type === 'student_withdraw') {
+                if (!entityCache.students || entityCache.students.length === 0) {
+                    select.innerHTML = '<option value="">No students found (Click Generate Data first)</option>';
+                    return;
+                }
+                entityCache.students.forEach(s => {
+                    select.innerHTML += `<option value="${s.id}">${s.name} (${s.rollNo}) (ID: ${s.id})</option>`;
+                });
+            } else if (type === 'room_unavailable') {
+                if (!entityCache.rooms || entityCache.rooms.length === 0) {
+                    select.innerHTML = '<option value="">No rooms found (Click Generate Data first)</option>';
+                    return;
+                }
+                entityCache.rooms.forEach(r => {
+                    const status = r.available ? 'Available' : 'Unavailable';
+                    select.innerHTML += `<option value="${r.id}">${r.name} (${status}, Cap: ${r.capacity}) (ID: ${r.id})</option>`;
+                });
+            }
+        }
+
+        async function generateData() {
+            const students = document.getElementById('numStudents').value;
+            const companies = document.getElementById('numCompanies').value;
+            const rooms = document.getElementById('numRooms').value;
+
+            const res = await fetch(API + '/api/generate', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({students: +students, companies: +companies, rooms: +rooms})
+            });
+            const data = await res.json();
+            alert('Generated: ' + data.students + ' students, ' + data.companies + ' companies, ' + data.rooms + ' rooms');
+            await loadEntities();
+        }
+
+        async function runSchedule() {
+            const res = await fetch(API + '/api/schedule', {method: 'POST'});
+            const data = await res.json();
+
+            document.getElementById('scheduleStats').innerHTML = `
+                <div class="col stat"><div class="num">${data.scheduled.length}</div><div class="lbl">Scheduled</div></div>
+                <div class="col stat"><div class="num">${data.unscheduled.length}</div><div class="lbl">Unscheduled</div></div>
+                <div class="col stat"><div class="num">${data.totalStudents}</div><div class="lbl">Students</div></div>
+                <div class="col stat"><div class="num">${data.totalCompanies}</div><div class="lbl">Companies</div></div>
+            `;
+
+            loadInterviews();
+            loadMetrics();
+            loadEntities();
+
+            const logDiv = document.getElementById('unscheduledLog');
+            logDiv.innerHTML = data.unscheduled.map(u => '<div class="log-item">' + u + '</div>').join('');
+        }
+
+        async function loadMetrics() {
+            try {
+                const res = await fetch(API + '/api/metrics');
+                const m = await res.json();
+                if (m.completionPercent !== undefined) {
+                    const statsDiv = document.getElementById('scheduleStats');
+                    statsDiv.innerHTML += `
+                        <div class="col stat"><div class="num">${m.completionPercent}%</div><div class="lbl">Completion Rate</div></div>
+                        <div class="col stat"><div class="num">${m.roomUtilizationPercent}%</div><div class="lbl">Room Utilization</div></div>
+                    `;
+                }
+            } catch(e) {}
+        }
+
+        async function loadInterviews() {
+            const res = await fetch(API + '/api/interviews');
+            const data = await res.json();
+
+            const tbody = document.querySelector('#interviewTable tbody');
+            tbody.innerHTML = data.map((iv, i) => {
+                let badge = 'badge-green';
+                let label = iv.status;
+                if (iv.status === 'MOVED') { badge = 'badge-yellow'; }
+                if (iv.status === 'CANCELLED') { badge = 'badge-red'; }
+
+                return `<tr>
+                    <td>${i+1}</td>
+                    <td>${iv.studentName}</td>
+                    <td>${iv.companyName}</td>
+                    <td>${iv.roomName || '-'}</td>
+                    <td>P${iv.panelNumber}</td>
+                    <td>${iv.day}</td>
+                    <td>${iv.timeSlot}</td>
+                    <td><span class="badge ${badge}">${label}</span></td>
+                </tr>`;
+            }).join('');
+        }
+
+        async function runReplan() {
+            const type = document.getElementById('replanType').value;
+            const entityId = document.getElementById('replanEntityId').value;
+            if (!entityId) {
+                alert('Please generate data and select a valid target entity.');
+                return;
+            }
+
+            const res = await fetch(API + '/api/replan', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({type, entityId: +entityId})
+            });
+            const data = await res.json();
+
+            let html = '<h3 style="margin-bottom:8px;">Replan Result</h3>';
+            html += '<div style="margin-bottom:8px;">';
+            data.reasons.forEach(r => html += '<div style="color:#666;">' + r + '</div>');
+            html += '</div>';
+
+            if (data.moved.length > 0) {
+                html += '<h4 style="color:#b06d00;">Moved (' + data.moved.length + ')</h4>';
+                data.moved.slice(0, 10).forEach(m => html += '<div class="log-item">' + m + '</div>');
+            }
+            if (data.cancelled.length > 0) {
+                html += '<h4 style="color:#c5221f;">Cancelled (' + data.cancelled.length + ')</h4>';
+                data.cancelled.slice(0, 10).forEach(c => html += '<div class="log-item">' + c + '</div>');
+            }
+            html += '<div style="margin-top:8px;color:#666;">Unchanged: ' + data.unchanged.length + '</div>';
+
+            document.getElementById('replanResult').innerHTML = html;
+            loadInterviews();
+            loadEntities();
+        }
+
+        function showTab(name, el) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            document.querySelectorAll('[id^="tab-"]').forEach(t => t.classList.add('hidden'));
+            document.getElementById('tab-' + name).classList.remove('hidden');
+            if (name === 'replan') loadEntities();
+        }
+
+        window.onload = function() {
+            loadEntities();
+        };
+    </script>
+</body>
+</html>

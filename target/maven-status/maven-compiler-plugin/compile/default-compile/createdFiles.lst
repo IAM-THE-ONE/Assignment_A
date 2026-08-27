@@ -1,0 +1,15 @@
+com\placement\PlacementSchedulerApplication.class
+com\placement\repository\CompanyRepository.class
+com\placement\controller\ApiController.class
+com\placement\model\Student.class
+com\placement\repository\RoomRepository.class
+com\placement\service\ReplanService.class
+com\placement\model\ReplanResult.class
+com\placement\repository\InterviewRepository.class
+com\placement\model\ScheduleResult.class
+com\placement\service\SchedulerService.class
+com\placement\model\Company.class
+com\placement\model\Interview.class
+com\placement\service\DataService.class
+com\placement\model\Room.class
+com\placement\repository\StudentRepository.class
